@@ -328,7 +328,6 @@ machine(MachineType:L2Cache, "LLC") :
         CacheEntry entry := getCacheEntry(address);
         assert(is_valid(entry));
         entry.dirty := false;
-        cacheMemory.setMRU(cache_entry);
     }
 
     action(deallocateCacheBlock, desc="Deallocate a cache block") {
@@ -341,7 +340,6 @@ machine(MachineType:L2Cache, "LLC") :
         peek(requestInPort, RequestMsg) {
             assert(is_valid(cache_entry));
             cache_entry.dataBlk := in_msg.dataBlk;
-            cacheMemory.setMRU(cache_entry);
         }
         profiler.profileWritebackFromL1ToL2();
         profiler.profileL2Writes();
@@ -351,7 +349,6 @@ machine(MachineType:L2Cache, "LLC") :
         peek(responseFromDirInPort, DirectoryMsg) {
             assert(is_valid(cache_entry));
             cache_entry.dataBlk := in_msg.DataBlk;
-            cacheMemory.setMRU(cache_entry);
         }
         profiler.profileL2Writes();
     }

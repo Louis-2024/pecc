@@ -30,11 +30,12 @@ Import('*')
 
 SimObject('ReplacementPolicies.py', sim_objects=[
     'BaseReplacementPolicy', 'DuelingRP', 'FIFORP', 'SecondChanceRP',
-    'LFURP', 'LRURP', 'BIPRP', 'MRURP', 'RandomRP', 'BRRIPRP', 'SHiPRP',
-    'SHiPMemRP', 'SHiPPCRP', 'TreePLRURP', 'WeightedLRURP'])
+    'LFURP', 'LRURP', 'DiffLRURP', 'BIPRP', 'MRURP', 'RandomRP', 'BRRIPRP',
+    'SHiPRP', 'SHiPMemRP', 'SHiPPCRP', 'TreePLRURP', 'WeightedLRURP'])
 
 Source('bip_rp.cc')
 Source('brrip_rp.cc')
+Source('diff_lru_rp.cc')
 Source('dueling_rp.cc')
 Source('fifo_rp.cc')
 Source('lfu_rp.cc')

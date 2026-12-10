@@ -68,6 +68,11 @@ class LRURP(BaseReplacementPolicy):
     cxx_class = 'gem5::replacement_policy::LRU'
     cxx_header = "mem/cache/replacement_policies/lru_rp.hh"
 
+class DiffLRURP(BaseReplacementPolicy):
+    type = 'DiffLRURP'
+    cxx_class = 'gem5::replacement_policy::DiffLRU'
+    cxx_header = "mem/cache/replacement_policies/diff_lru_rp.hh"
+
 class BIPRP(LRURP):
     type = 'BIPRP'
     cxx_class = 'gem5::replacement_policy::BIP'

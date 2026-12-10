@@ -343,23 +343,18 @@ CacheMemory::cleanCacheProbe(Addr address) const
 {
     assert(address == makeLineAddress(address));
     assert(cleanCacheAvail(address));
-    AbstractCacheEntry* victim_entry = nullptr;
-    Tick lastAccessTime = MaxTick;
     int64_t cacheSet = addressToCacheSet(address);
+    std::vector<ReplaceableEntry*> candidates;
     for (int i = 0; i < m_cache_assoc; i++) {
         AbstractCacheEntry* current_entry = m_cache[cacheSet][i];
-        if (current_entry == nullptr) {
-            continue;
-        }
-        if (!current_entry->getDirty()) {
-            if (current_entry->getLastAccess() < lastAccessTime){
-                victim_entry = current_entry;
-                lastAccessTime = current_entry->getLastAccess();
-            }
+        if (current_entry != nullptr && !current_entry->getDirty()) {
+            candidates.push_back(
+                static_cast<ReplaceableEntry*>(current_entry));
         }
     }
-    assert(victim_entry != nullptr);
-    return victim_entry->m_Address;
+    assert(!candidates.empty());
+    return m_cache[cacheSet][m_replacementPolicy_ptr->
+        getVictim(candidates)->getWay()]->m_Address;
 }
 
 bool
