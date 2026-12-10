@@ -624,8 +624,6 @@ machine(MachineType:L1Cache, "L1 Cache") :
             } else if (in_msg.type == CoherenceResponseType:CacheToCache) {
                 profiler.profileCacheToCacheTrf();
             }
-            L1Icache.setMRU(cache_entry);
-            L1Dcache.setMRU(cache_entry);
             sequencer.readCallback(address, cache_entry.dataBlk, true, 
                                    machineIDToMachineType(in_msg.sender));
         }
@@ -650,8 +648,6 @@ machine(MachineType:L1Cache, "L1 Cache") :
             } else if (in_msg.type == CoherenceResponseType:CacheToCache) {
                 profiler.profileCacheToCacheTrf();
             }
-            L1Icache.setMRU(cache_entry);
-            L1Dcache.setMRU(cache_entry);
             sequencer.writeCallback(address, cache_entry.dataBlk, true,
                                     machineIDToMachineType(in_msg.sender));
         }

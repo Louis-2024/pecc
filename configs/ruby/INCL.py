@@ -109,14 +109,16 @@ def create_system(
             size=options.l1i_size, 
             assoc=options.l1i_assoc,
             start_index_bit=block_size_bits,
-            is_icache = True
+            is_icache = True,
+            replacement_policy=DiffLRURP(),
         )
 
         l1d_cache = RubyCache(
             size=options.l1d_size, 
             assoc=options.l1d_assoc, 
             start_index_bit=block_size_bits,
-            is_icache = False
+            is_icache = False,
+            replacement_policy=DiffLRURP(),
         )
 
         clk_domain = ruby_system.clk_domain
