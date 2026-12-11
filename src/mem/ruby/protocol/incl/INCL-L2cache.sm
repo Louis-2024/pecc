@@ -1,6 +1,6 @@
 /*
 * @author: Louis Xiao
-* ! This is FlexLLC, not vanilla INCL
+* ! This is PINE, not vanilla INCL
 * ! I kept the INCL tag for convinience
 */
 
@@ -28,6 +28,7 @@ machine(MachineType:L2Cache, "LLC") :
     // Profiler
     CustomProfiler *profiler;
 
+    // WiredOR
     WiredOR *wiredOR;
 
 {
@@ -38,9 +39,9 @@ machine(MachineType:L2Cache, "LLC") :
 
     state_declaration(State, desc="State", default="L2Cache_State_L2I") {
         L2I, AccessPermission:Invalid, desc="";
-        L2I_D, AccessPermission:Busy, desc="for GetS_NI / GetM";
+        L2I_D, AccessPermission:Busy, desc="";
         L2V, AccessPermission:Read_Only, desc="";
-        L2V_D, AccessPermission:Busy, desc="for GetS";
+        L2V_D, AccessPermission:Busy, desc="";
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -50,7 +51,7 @@ machine(MachineType:L2Cache, "LLC") :
     enumeration(Event, desc="Cache events") {
         GetS, desc="";
         GetS_NI, desc="";
-        GetM, desc="";
+        GetM_NI, desc="";
         Upgrade, desc="";
 
         Put, desc="";
@@ -281,8 +282,8 @@ machine(MachineType:L2Cache, "LLC") :
                         DPRINTF(FlexLLC, "Dont_Care: Address = %#x, Current State = %s, Requestor = %s \n", in_msg.addr, getState(tbe, cache_entry, in_msg.addr), in_msg.requestor);
                         trigger(Event:Dont_Care, in_msg.addr, cache_entry, tbe);
                     } else {
-                        DPRINTF(FlexLLC, "GetM: Address = %#x, Current State = %s, Requestor = %s \n", in_msg.addr, getState(tbe, cache_entry, in_msg.addr), in_msg.requestor);
-                        trigger(Event:GetM, in_msg.addr, cache_entry, tbe);
+                        DPRINTF(FlexLLC, "GetM_NI: Address = %#x, Current State = %s, Requestor = %s \n", in_msg.addr, getState(tbe, cache_entry, in_msg.addr), in_msg.requestor);
+                        trigger(Event:GetM_NI, in_msg.addr, cache_entry, tbe);
                     }
                 } else if (in_msg.type == CoherenceRequestType:Put) {
                     if (cacheMemory.cacheAvail(in_msg.addr)) {
@@ -591,7 +592,7 @@ machine(MachineType:L2Cache, "LLC") :
         popRequestQueue;
     }
 
-    transition(L2I, GetM, L2I_D) {BankAccess, MemAccess} {
+    transition(L2I, GetM_NI, L2I_D) {BankAccess, MemAccess} {
         allocateTBE;
         sendMemRead;
         popRequestQueue;
@@ -625,7 +626,7 @@ machine(MachineType:L2Cache, "LLC") :
         popRequestQueue;
     }
 
-    transition(L2V, GetM, L2I) {BankAccess} {
+    transition(L2V, GetM_NI, L2I) {BankAccess} {
         setDirty;
         sendDataToL1;
         deallocateCacheBlock;
@@ -666,7 +667,7 @@ machine(MachineType:L2Cache, "LLC") :
         popRequestQueue;
     }
 
-    transition(L2I_D, GetM, L2I_D) {BankAccess} {
+    transition(L2I_D, GetM_NI, L2I_D) {BankAccess} {
         addRequestorToMemReq;
         popRequestQueue;
     }
@@ -686,7 +687,7 @@ machine(MachineType:L2Cache, "LLC") :
         popRequestQueue;
     }
 
-    transition(L2V_D, GetM, L2I_D) {BankAccess} {
+    transition(L2V_D, GetM_NI, L2I_D) {BankAccess} {
         setDirty;
         addRequestorToMemReq;
         deallocateCacheBlock;

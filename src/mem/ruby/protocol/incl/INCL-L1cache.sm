@@ -1,5 +1,7 @@
 /*
-* @author: Xinzhe Wang
+* @author: Louis Xiao
+* ! This is PINE, not vanilla INCL
+* ! I kept the INCL tag for convinience
 */
 
 machine(MachineType:L1Cache, "L1 Cache") :
@@ -52,6 +54,7 @@ machine(MachineType:L1Cache, "L1 Cache") :
         O, AccessPermission:Read_Only, desc="";
         S, AccessPermission:Read_Only, desc="";
         I, AccessPermission:Invalid, desc="";
+        F, AccessPermission:Read_Only, desc="";
 
         // Special stable state to support locked RMW atomic instruction
         L, AccessPermission:Read_Write, desc="Locked in exclusive mode";
@@ -129,6 +132,8 @@ machine(MachineType:L1Cache, "L1 Cache") :
         bool getOwned() { return owned; }
         bool shared,            desc="Shared?";
         bool getShared() { return shared; }
+        bool modified,          desc="Modified?";
+        bool getModified() { return modified; }
     }
 
     // TBE
@@ -231,11 +236,16 @@ machine(MachineType:L1Cache, "L1 Cache") :
 
         bool owned := cache_entry.owned;
         bool shared := cache_entry.shared;
+        bool modified := cache_entry.modified;
+        
         if (owned) {
-            if (shared) {
-                return State:O;
+            if (modified) {
+                if (shared) {
+                    return State:O;
+                }
+                return State:M;
             }
-            return State:M;
+            return State:F;
         }
         return State:S;
     }
@@ -636,6 +646,7 @@ machine(MachineType:L1Cache, "L1 Cache") :
         profiler.profileL1Hit();
         L1Icache.setMRU(cache_entry);
         L1Dcache.setMRU(cache_entry);
+        cache_entry.modified := true;
         sequencer.writeCallback(address, cache_entry.dataBlk, false);
     }
 
@@ -652,6 +663,7 @@ machine(MachineType:L1Cache, "L1 Cache") :
             }
             L1Icache.setMRU(cache_entry);
             L1Dcache.setMRU(cache_entry);
+            cache_entry.modified := true;
             sequencer.writeCallback(address, cache_entry.dataBlk, true,
                                     machineIDToMachineType(in_msg.sender));
         }
@@ -663,6 +675,7 @@ machine(MachineType:L1Cache, "L1 Cache") :
         profiler.profileUpg();
         L1Icache.setMRU(cache_entry);
         L1Dcache.setMRU(cache_entry);
+        cache_entry.modified := true;
         sequencer.writeCallback(address, cache_entry.dataBlk, true,
                                 machineIDToMachineType(machineID));
     }
@@ -679,6 +692,7 @@ machine(MachineType:L1Cache, "L1 Cache") :
             if (is_valid(cache_entry)) {
                 cache_entry.owned := false;
                 cache_entry.shared := false;
+                cache_entry.modified := false;
             }
         }
     }
@@ -741,6 +755,15 @@ machine(MachineType:L1Cache, "L1 Cache") :
     action(setOwned, desc="") {
         assert(is_valid(cache_entry));
         cache_entry.owned := true;
+    }
+
+    action(setOwnedConditionally, desc="") {
+        peek(responseInPort, ResponseMsg) {
+            assert(is_valid(cache_entry));
+            if (in_msg.grantOwnership == machineID) {
+                cache_entry.owned := true;
+            }
+        }
     }
 
     action(setShared, desc="") {
@@ -843,7 +866,7 @@ machine(MachineType:L1Cache, "L1 Cache") :
     
     // Transition on CPU request
 
-    transition({I, S}, Replacement) {
+    transition({S, I, F}, Replacement) {
         deallocateCacheEntry;
     }
 
@@ -1110,41 +1133,22 @@ machine(MachineType:L1Cache, "L1 Cache") :
         triggerLocalReqCompletion;
     }
 
-    transition(S_D, {DataFromLLC, DataCacheToCache}, CMP) {
+    transition(S_D, {DataFromLLC, DataCacheToCache, DataFromMem}, CMP) {
+        setOwnedConditionally;
         writeDataResponseToCache;
         externalLoadHit;
         popResponseQueue;
         triggerLocalReqCompletion;
     }
 
-    transition(S_D, DataFromMem, CMP) {
-        writeDataResponseToCache;
-        externalLoadHit;
-        popResponseQueue;
-        triggerLocalReqCompletion;
-    }
-
-    transition(M_D, {DataFromLLC, DataCacheToCache}, CMP) {
+    transition(M_D, {DataFromLLC, DataCacheToCache, DataFromMem}, CMP) {
         writeDataResponseToCache;
         externalStoreHit;
         popResponseQueue;
         triggerLocalReqCompletion;
     }
 
-    transition(M_D, DataFromMem, CMP) {
-        writeDataResponseToCache;
-        externalStoreHit;
-        popResponseQueue;
-        triggerLocalReqCompletion;
-    }
-
-    transition(ML_D, {DataFromLLC, DataCacheToCache}, L) {
-        writeDataResponseToCache;
-        externalStoreHit;
-        popResponseQueue;
-    }
-
-    transition(ML_D, DataFromMem, L) {
+    transition(ML_D, {DataFromLLC, DataCacheToCache, DataFromMem}, L) {
         writeDataResponseToCache;
         externalStoreHit;
         popResponseQueue;
